@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công cụ tính diện tích ống gió</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #f8fafc; }
+        .hidden-element { display: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
+    <div class="max-w-md w-full bg-white p-6 md:p-8 rounded-2xl shadow-xl border border-slate-200">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-2xl font-bold text-slate-800">Tính Diện Tích Ống Gió</h1>
+            <p class="text-sm text-slate-500 mt-1">Hỗ trợ ống vuông & ống tròn</p>
+        </div>
+
+        <!-- Loai ong gio Toggle -->
+        <div class="flex bg-slate-100 rounded-lg p-1 mb-6">
+            <button id="btnRect" onclick="switchType('rect')" class="flex-1 py-2 text-sm font-bold rounded-md bg-white shadow text-blue-600 transition-all">Ống Vuông</button>
+            <button id="btnRound" onclick="switchType('round')" class="flex-1 py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 transition-all">Ống Tròn</button>
+        </div>
+
+        <!-- Input Form -->
+        <div class="space-y-5">
+            
+            <!-- Khu vuc nhap Ong Vuong -->
+            <div id="rectInputs" class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Chiều rộng (W)</label>
+                    <div class="relative">
+                        <input type="number" id="width" oninput="calculate()" class="w-full pl-3 pr-8 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: 500">
+                        <span class="absolute right-3 top-2 text-xs text-slate-400 font-bold">mm</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Chiều cao (H)</label>
+                    <div class="relative">
+                        <input type="number" id="height" oninput="calculate()" class="w-full pl-3 pr-8 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: 300">
+                        <span class="absolute right-3 top-2 text-xs text-slate-400 font-bold">mm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Khu vuc nhap Ong Tron -->
+            <div id="roundInputs" class="hidden-element">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Đường kính (D)</label>
+                <div class="relative">
+                    <input type="number" id="diameter" oninput="calculate()" class="w-full pl-3 pr-8 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: 400">
+                    <span class="absolute right-3 top-2 text-xs text-slate-400 font-bold">mm</span>
+                </div>
+            </div>
+
+            <!-- Chieu dai chung & Tùy chọn làm tròn -->
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Chiều dài ống (L)</label>
+                    <div class="relative">
+                        <!-- Chiều dài để đơn vị mét (m) cho thực tế tính toán số lượng lớn, nhưng kích thước tiết diện là mm -->
+                        <input type="number" id="length" oninput="calculate()" class="w-full pl-3 pr-8 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="VD: 10">
+                        <span class="absolute right-3 top-2 text-xs text-slate-400 font-bold">m</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Làm tròn kết quả</label>
+                    <select id="rounding" onchange="calculate()" class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm text-slate-700 bg-white">
+                        <option value="0">Hàng đơn vị</option>
+                        <option value="1">1 số thập phân</option>
+                        <option value="2">2 số thập phân</option>
+                        <option value="3">3 số thập phân</option>
+                    </select>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Divider -->
+        <hr class="my-6 border-slate-100">
+
+        <!-- Results -->
+        <div class="bg-blue-50 rounded-xl p-5 border border-blue-100">
+            <h3 class="text-xs font-bold text-blue-800 uppercase tracking-wider mb-4">Kết Quả Tính Toán</h3>
+            
+            <div class="flex justify-between items-center mb-3">
+                <span class="text-sm font-medium text-slate-700">Diện tích (Làm tròn):</span>
+                <div class="text-right">
+                    <span id="resultArea" class="text-3xl font-black text-blue-600">0</span>
+                    <span class="text-lg font-bold text-blue-600">m²</span>
+                </div>
+            </div>
+            <div class="text-right mb-4">
+                <span id="exactArea" class="text-[10px] text-slate-400 italic">(Chính xác: 0.00 m²)</span>
+            </div>
+
+            <div class="bg-white p-3 rounded-lg border border-blue-200">
+                <span class="block text-xs text-slate-500 font-medium mb-1">Độ dày đề xuất (ASHRAE/SMACNA):</span>
+                <span id="resultThickness" class="text-sm font-bold text-slate-800">-</span>
+            </div>
+
+            <!-- Nút Lưu kết quả -->
+            <button id="btnSave" onclick="saveHistory()" disabled class="w-full mt-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-lg shadow hover:bg-blue-700 transition-all disabled:bg-slate-300 disabled:cursor-not-allowed">Lưu vào lịch sử</button>
+        </div>
+
+        <!-- History Section -->
+        <div class="mt-6 border-t border-slate-100 pt-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Lịch sử tính toán</h3>
+                <button onclick="clearHistory()" class="text-xs text-red-500 hover:text-red-700 font-semibold transition-colors">Xóa lịch sử</button>
+            </div>
+            <ul id="historyList" class="space-y-2 max-h-48 overflow-y-auto custom-scrollbar pr-2">
+                <li class="text-xs text-slate-400 text-center py-2">Chưa có lịch sử.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let currentType = 'rect';
+        let calcHistory = [];
+
+        // Đổi Tab giữa Ống Vuông và Ống Tròn
+        function switchType(type) {
+            currentType = type;
+            const btnRect = document.getElementById('btnRect');
+            const btnRound = document.getElementById('btnRound');
+            const rectInputs = document.getElementById('rectInputs');
+            const roundInputs = document.getElementById('roundInputs');
+
+            if (type === 'rect') {
+                btnRect.className = "flex-1 py-2 text-sm font-bold rounded-md bg-white shadow text-blue-600 transition-all";
+                btnRound.className = "flex-1 py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 transition-all";
+                rectInputs.classList.remove('hidden-element');
+                roundInputs.classList.add('hidden-element');
+            } else {
+                btnRound.className = "flex-1 py-2 text-sm font-bold rounded-md bg-white shadow text-blue-600 transition-all";
+                btnRect.className = "flex-1 py-2 text-sm font-bold rounded-md text-slate-500 hover:text-slate-700 transition-all";
+                roundInputs.classList.remove('hidden-element');
+                rectInputs.classList.add('hidden-element');
+            }
+            calculate();
+        }
+
+        // Logic Tính Toán
+        function calculate() {
+            const length = parseFloat(document.getElementById('length').value) || 0;
+            const roundingDecimals = parseInt(document.getElementById('rounding').value, 10);
+            let area = 0;
+            let maxDim = 0; // Kích thước lớn nhất để nội suy độ dày
+
+            if (currentType === 'rect') {
+                const width = parseFloat(document.getElementById('width').value) || 0;
+                const height = parseFloat(document.getElementById('height').value) || 0;
+                // Chu vi = 2 * (W + H). Đổi mm sang m -> chia 1000
+                area = 2 * (width + height) / 1000 * length;
+                maxDim = Math.max(width, height);
+            } else {
+                const diameter = parseFloat(document.getElementById('diameter').value) || 0;
+                // Chu vi = Pi * D. Đổi mm sang m -> chia 1000
+                area = Math.PI * (diameter / 1000) * length;
+                maxDim = diameter;
+            }
+
+            // Hiển thị Diện Tích
+            const factor = Math.pow(10, roundingDecimals);
+            const roundedArea = Math.round(area * factor) / factor;
+            
+            document.getElementById('resultArea').innerText = roundedArea.toFixed(roundingDecimals);
+            document.getElementById('exactArea').innerText = `(Chính xác: ${area.toFixed(4)} m²)`;
+
+            // Gợi ý Độ Dày theo tiêu chuẩn ASHRAE / SMACNA (Low Pressure thông dụng)
+            let thickness = '-';
+            if (maxDim > 0) {
+                if (maxDim <= 300) {
+                    thickness = '0.6 mm (G24/G26)';
+                } else if (maxDim <= 750) {
+                    thickness = '0.8 mm (G22)';
+                } else if (maxDim <= 1500) {
+                    thickness = '1.0 mm (G20)';
+                } else if (maxDim <= 2250) {
+                    thickness = '1.2 mm (G18)';
+                } else {
+                    thickness = '1.6 mm (G16)';
+                }
+            }
+            
+            document.getElementById('resultThickness').innerText = thickness;
+
+            // Kích hoạt nút Lưu nếu có diện tích lớn hơn 0
+            document.getElementById('btnSave').disabled = (area <= 0);
+        }
+
+        // --- Các hàm Lịch Sử Tính Toán ---
+        function saveHistory() {
+            const length = parseFloat(document.getElementById('length').value) || 0;
+            if (length <= 0) return;
+
+            const areaText = document.getElementById('resultArea').innerText;
+            if (areaText === "0") return;
+
+            let detail = "";
+            if (currentType === 'rect') {
+                const w = document.getElementById('width').value || 0;
+                const h = document.getElementById('height').value || 0;
+                detail = `Ống vuông: ${w}x${h} mm, L=${length}m`;
+            } else {
+                const d = document.getElementById('diameter').value || 0;
+                detail = `Ống tròn: D=${d} mm, L=${length}m`;
+            }
+
+            const item = {
+                detail: detail,
+                area: areaText,
+                thickness: document.getElementById('resultThickness').innerText
+            };
+
+            calcHistory.unshift(item); // Thêm vào đầu danh sách (lịch sử mới nhất lên trên)
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (calcHistory.length === 0) {
+                list.innerHTML = '<li class="text-xs text-slate-400 text-center py-2">Chưa có lịch sử.</li>';
+                return;
+            }
+
+            list.innerHTML = calcHistory.map((item) => `
+                <li class="bg-slate-50 p-3 rounded-lg border border-slate-100 flex justify-between items-center">
+                    <div>
+                        <p class="text-[11px] font-semibold text-slate-600">${item.detail}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Độ dày: ${item.thickness}</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm font-black text-blue-600">${item.area} <span class="text-[10px]">m²</span></span>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        function clearHistory() {
+            if(confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử?")) {
+                calcHistory = [];
+                renderHistory();
+            }
+        }
+    </script>
+</body>
+</html>
